@@ -11,13 +11,12 @@ import cors from "cors";  // Import cors
 import path from 'path'
 dotenv.config();
 const app = express();
-const port = process.env.PORT;
+const port = process.env.PORT || 5001;
 
 if (
   !process.env.Cloud_Name ||
   !process.env.Cloud_Api ||
-  !process.env.Cloud_Secret ||
-  !process.env.PORT
+  !process.env.Cloud_Secret
 ) {
   console.error(
     " Missing required environment variables. Check your .env file."
@@ -71,13 +70,15 @@ app.use("/api/application/recom", recommendationRoutes);
 
 
 
-const __dirname = path.resolve();
+if (!process.env.VERCEL) {
+  const __dirname = path.resolve();
 
-app.use(express.static(path.join(__dirname, "/frontend/dist")));
+  app.use(express.static(path.join(__dirname, "/frontend/dist")));
 
-app.get("*", (req, res) => {
-  res.sendFile(path.join(__dirname, "frontend", "dist", "index.html"));
-});
+  app.get("*", (req, res) => {
+    res.sendFile(path.join(__dirname, "frontend", "dist", "index.html"));
+  });
+}
 
 
 
@@ -122,11 +123,15 @@ io.on("connection", (socket) => {
   });
 });
 
-// Start server
-server.listen(port, () => {
-  console.log(`🚀 Server running on port ${port}`);
-  connectDb();
-});
+connectDb();
+
+if (!process.env.VERCEL) {
+  server.listen(port, () => {
+    console.log(`🚀 Server running on port ${port}`);
+  });
+}
+
+export default app;
 
 // import express from "express";
 // import mongoose from "mongoose";
